@@ -53,20 +53,25 @@ test('Signup automation', async ({ page }) => {
         name: 'Email Address'
     }).fill(uniqueEmail);
 
-    const prefixes = ['97', '98'];
-
-    const prefix = prefixes[
-        Math.floor(Math.random() * prefixes.length)
+    const validPrefixes = [
+        // Nepal Telecom (NTC)
+        '984', '985', '986', '976', '974', '975',
+        // Ncell
+        '980', '981', '982', '970', '971',
     ];
 
-    const remainingDigits = Math.floor(
-        10000000 + Math.random() * 90000000
-    );
+    const prefix = validPrefixes[
+        Math.floor(Math.random() * validPrefixes.length)
+    ];
+
+    const remainingDigits = Math.floor(Math.random() * 10_000_000)
+        .toString()
+        .padStart(7, '0');
 
     const uniquePhone = `${prefix}${remainingDigits}`;
 
     await page.getByRole('textbox', {
-        name: 'Phone Number'
+        name: 'Phone Number',
     }).fill(uniquePhone);
 
     await page.locator('input[name="password"]')
@@ -102,6 +107,41 @@ test('Signup automation', async ({ page }) => {
     await page.getByRole('button', {
         name: 'Verify Code'
     }).click();
+    await page.getByRole('textbox', { name: 'Name' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('National College of Computer Studies');
+    await page.getByRole('textbox', { name: 'Role in Agency' }).click();
+    await page.getByRole('textbox', { name: 'Role in Agency' }).fill('Educational Company');
+    await page.getByRole('textbox', { name: 'Email Address' }).click();
+    await page.getByRole('textbox', { name: 'Email Address' }).fill('nccs@gmail.com');
+    await page.getByRole('textbox', { name: 'Website' }).click();
+    await page.getByRole('textbox', { name: 'Website' }).fill('www.nccs.edu.np');
+    await page.getByRole('textbox', { name: 'Address', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Address', exact: true }).fill('Paknajol');
+    await page.getByRole('combobox').click();
+    await page.getByRole('dialog').getByText('Australia', { exact: true }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText('Agency Details Added')).toBeVisible();
+    await page.getByRole('option', { name: '1 year' }).click();
+    await page.getByRole('spinbutton', { name: 'Number of Students Recruited' }).click();
+    await page.getByRole('spinbutton', { name: 'Number of Students Recruited' }).fill('800');
+    await page.getByRole('textbox', { name: 'Focus Area' }).click();
+    await page.getByRole('textbox', { name: 'Focus Area' }).fill('Hotel management');
+    await page.getByRole('spinbutton', { name: 'Success Metrics' }).click();
+    await page.getByRole('spinbutton', { name: 'Success Metrics' }).fill('60');
+    await page.getByRole('checkbox', { name: 'Career Counseling' }).click();
+    await page.getByRole('checkbox', { name: 'Admission Applications' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('textbox', { name: 'Business Registration Number' }).click();
+    await page.getByRole('textbox', { name: 'Business Registration Number' }).fill('123456');
+    await page.getByRole('combobox', { name: 'Preferred Countries' }).click();
+    await page.locator('#radix-_r_97_').click();
+    await page.locator('div').filter({ hasText: /^Universities$/ }).click();
+    await page.getByRole('checkbox', { name: 'Universities' }).click();
+    await page.getByRole('checkbox', { name: 'Colleges' }).click();
+    await page.locator('.flex.flex-col.items-center').first().click();
+    await page.getByRole('button', { name: 'Choose File' }).first().setInputFiles('QA Basics.pdf');
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.goto('https://authorized-partner.vercel.app/admin/profile');
+    await expect(page.getByRole('heading', { name: 'My Profile' })).toBeVisible();
 
-    // TODO: Add an assertion for the next registration step.
 });
