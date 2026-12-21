@@ -1,0 +1,19 @@
+
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Google OAuth credentials
+credentials.json
+token.json
+
+# Playwright generated files
+test-results/
+playwright/.cache/
+
+# Debug logs
+npm-debug.log*
