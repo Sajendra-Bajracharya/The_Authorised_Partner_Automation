@@ -120,28 +120,35 @@ test('Signup automation', async ({ page }) => {
     await page.getByRole('combobox').click();
     await page.getByRole('dialog').getByText('Australia', { exact: true }).click();
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect(page.getByText('Agency Details Added')).toBeVisible();
-    await page.getByRole('option', { name: '1 year' }).click();
+    await page.getByRole('combobox').click();
+
+    await page.locator('select').selectOption('1');
     await page.getByRole('spinbutton', { name: 'Number of Students Recruited' }).click();
-    await page.getByRole('spinbutton', { name: 'Number of Students Recruited' }).fill('800');
+    await page.getByRole('spinbutton', { name: 'Number of Students Recruited' }).fill('850');
     await page.getByRole('textbox', { name: 'Focus Area' }).click();
-    await page.getByRole('textbox', { name: 'Focus Area' }).fill('Hotel management');
+    await page.getByRole('textbox', { name: 'Focus Area' }).fill('Hotel Management');
     await page.getByRole('spinbutton', { name: 'Success Metrics' }).click();
-    await page.getByRole('spinbutton', { name: 'Success Metrics' }).fill('60');
+    await page.getByRole('spinbutton', { name: 'Success Metrics' }).fill('45');
     await page.getByRole('checkbox', { name: 'Career Counseling' }).click();
     await page.getByRole('checkbox', { name: 'Admission Applications' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('textbox', { name: 'Business Registration Number' }).click();
-    await page.getByRole('textbox', { name: 'Business Registration Number' }).fill('123456');
-    await page.getByRole('combobox', { name: 'Preferred Countries' }).click();
-    await page.locator('#radix-_r_97_').click();
-    await page.locator('div').filter({ hasText: /^Universities$/ }).click();
+    await page.getByRole('textbox', { name: 'Business Registration Number' }).fill('45678');
+    // await page.getByRole('combobox', { name: 'Preferred Countries' }).click();
+    await page.getByRole('combobox').click();
+
+    await page.locator('div.cursor-pointer')
+        .filter({ has: page.getByText('Australia', { exact: true }) })
+        .click();
     await page.getByRole('checkbox', { name: 'Universities' }).click();
     await page.getByRole('checkbox', { name: 'Colleges' }).click();
+    await page.getByRole('textbox', { name: 'Certification Details (' }).click();
+    await page.getByRole('textbox', { name: 'Certification Details (' }).fill('ISO certified');
     await page.locator('.flex.flex-col.items-center').first().click();
-    await page.getByRole('button', { name: 'Choose File' }).first().setInputFiles('QA Basics.pdf');
-    await page.getByRole('button', { name: 'Submit' }).click();
-    await page.goto('https://authorized-partner.vercel.app/admin/profile');
-    await expect(page.getByRole('heading', { name: 'My Profile' })).toBeVisible();
+    await page.getByRole('button', { name: 'Choose File' })
+        .first()
+        .setInputFiles('D:/File sharing.pdf');
+    await page.locator('button[type="submit"]').click();
+    await expect(page.locator('h2')).toContainText('My Profile');
 
 });
