@@ -1,154 +1,86 @@
 import 'dotenv/config';
 import { test, expect } from '@playwright/test';
 import { getOTP } from '../utils/gmail-otp';
+import { SignupPage } from '../pages/SignupPage';
 
-test('Signup automation', async ({ page }) => {
-
-    // Allow sufficient time for Gmail OTP retrieval.
-    test.setTimeout(120000);
-
-    // STEP 1: Open application
-    await page.goto('https://authorized-partner.vercel.app/');
-
-    // STEP 2: Navigate to registration
-    await page
-        .getByRole('link', { name: 'Get Started' })
-        .getByRole('button')
-        .click();
-
-    await expect(page).toHaveURL(
-        'https://authorized-partner.vercel.app/register'
-    );
-
-    // STEP 3: Accept terms
-    await page
-        .getByRole('checkbox', {
-            name: 'I agree to the Terms of'
-        })
-        .check();
-
-    await page.getByRole('button', {
-        name: 'Continue'
-    }).click();
-
-    await expect(
-        page.getByRole('heading', {
-            name: 'Complete Your Agent Profile'
-        })
-    ).toBeVisible();
-
-    // STEP 4: Fill registration details
-    await page.getByRole('textbox', {
-        name: 'First Name'
-    }).fill('Sajendra');
-
-    await page.getByRole('textbox', {
-        name: 'Last Name'
-    }).fill('Bajracharya');
-    const baseEmail = process.env.TEST_EMAIL;
-    const uniqueEmail =
-        `${baseEmail.split('@')[0]}+test${Date.now()}@${baseEmail.split('@')[1]}`;
-
-    await page.getByRole('textbox', {
-        name: 'Email Address'
-    }).fill(uniqueEmail);
-
+function generateUniquePhone() {
     const validPrefixes = [
         // Nepal Telecom (NTC)
         '984', '985', '986', '976', '974', '975',
         // Ncell
         '980', '981', '982', '970', '971',
     ];
-
-    const prefix = validPrefixes[
-        Math.floor(Math.random() * validPrefixes.length)
-    ];
-
+    const prefix = validPrefixes[Math.floor(Math.random() * validPrefixes.length)];
     const remainingDigits = Math.floor(Math.random() * 10_000_000)
         .toString()
         .padStart(7, '0');
+    return `${prefix}${remainingDigits}`;
+}
 
-    const uniquePhone = `${prefix}${remainingDigits}`;
+test('Signup automation', async ({ page }) => {
+    // Allow sufficient time for Gmail OTP retrieval.
+    test.setTimeout(120000);
 
-    await page.getByRole('textbox', {
-        name: 'Phone Number',
-    }).fill(uniquePhone);
+    const signupPage = new SignupPage(page);
+    const baseEmail = process.env.TEST_EMAIL;
+    const uniqueEmail = `${baseEmail.split('@')[0]}+test${Date.now()}@${baseEmail.split('@')[1]}`;
+    const uniquePhone = generateUniquePhone();
 
-    await page.locator('input[name="password"]')
-        .fill(process.env.TEST_PASSWORD);
+    //Open application and navigate to registration
+    await signupPage.goto();
+    await signupPage.goToRegister();
+    await expect(page).toHaveURL('https://authorized-partner.vercel.app/register');
 
-    await page.locator('input[name="confirmPassword"]')
-        .fill(process.env.TEST_PASSWORD);
+    // Accept terms
+    await signupPage.acceptTerms();
+    await expect(signupPage.agentProfileHeading).toBeVisible();
 
-    // STEP 5: Capture timestamp before requesting OTP
-    const otpRequestedAt = Date.now(); // currebnt time 
+    //Fill registration details
+    await signupPage.fillAgentProfile({
+        firstName: 'Sajendra',
+        lastName: 'Bajracharya',
+        email: uniqueEmail,
+        phone: uniquePhone,
+        password: process.env.TEST_PASSWORD,
+    });
 
-    await page.getByRole('button', {
-        name: 'Next'
-    }).click();
+    //Capture timestamp before requesting OTP
+    const otpRequestedAt = Date.now();
+    await signupPage.clickNext();
 
-    // STEP 6: Wait for OTP verification page
-    await expect(
-        page.getByRole('heading', {
-            name: 'Email Verification code',
-            exact: true
-        })
-    ).toBeVisible();
-
-    // STEP 7: Retrieve OTP from Gmail
+    //Wait for OTP verification page and verify OTP from Gmail
+    await expect(signupPage.otpHeading).toBeVisible();
     const otp = await getOTP(otpRequestedAt, uniqueEmail);
-
     console.log('OTP retrieved successfully.');
+    await signupPage.verifyOtp(otp);
 
-    // STEP 8: Enter OTP
-    await page.getByRole('textbox').fill(otp);
+    // STEP 6: Fill agency details
+    await signupPage.fillAgencyDetails({
+        name: 'National College of Computer Studies',
+        role: 'Educational Company',
+        email: 'nccs@gmail.com',
+        website: 'www.nccs.edu.np',
+        address: 'Paknajol',
+        country: 'Australia',
+    });
 
-    // STEP 9: Verify OTP
-    await page.getByRole('button', {
-        name: 'Verify Code'
-    }).click();
-    await page.getByRole('textbox', { name: 'Name' }).click();
-    await page.getByRole('textbox', { name: 'Name' }).fill('National College of Computer Studies');
-    await page.getByRole('textbox', { name: 'Role in Agency' }).click();
-    await page.getByRole('textbox', { name: 'Role in Agency' }).fill('Educational Company');
-    await page.getByRole('textbox', { name: 'Email Address' }).click();
-    await page.getByRole('textbox', { name: 'Email Address' }).fill('nccs@gmail.com');
-    await page.getByRole('textbox', { name: 'Website' }).click();
-    await page.getByRole('textbox', { name: 'Website' }).fill('www.nccs.edu.np');
-    await page.getByRole('textbox', { name: 'Address', exact: true }).click();
-    await page.getByRole('textbox', { name: 'Address', exact: true }).fill('Paknajol');
-    await page.getByRole('combobox').click();
-    await page.getByRole('dialog').getByText('Australia', { exact: true }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('combobox').click();
+    // STEP 7: Fill experience details
+    await signupPage.fillExperienceDetails({
+        years: '1',
+        studentsRecruited: '850',
+        focusArea: 'Hotel Management',
+        successMetrics: '45',
+        services: ['Career Counseling', 'Admission Applications'],
+    });
 
-    await page.locator('select').selectOption('1');
-    await page.getByRole('spinbutton', { name: 'Number of Students Recruited' }).click();
-    await page.getByRole('spinbutton', { name: 'Number of Students Recruited' }).fill('850');
-    await page.getByRole('textbox', { name: 'Focus Area' }).click();
-    await page.getByRole('textbox', { name: 'Focus Area' }).fill('Hotel Management');
-    await page.getByRole('spinbutton', { name: 'Success Metrics' }).click();
-    await page.getByRole('spinbutton', { name: 'Success Metrics' }).fill('45');
-    await page.getByRole('checkbox', { name: 'Career Counseling' }).click();
-    await page.getByRole('checkbox', { name: 'Admission Applications' }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
-    await page.getByRole('textbox', { name: 'Business Registration Number' }).click();
-    await page.getByRole('textbox', { name: 'Business Registration Number' }).fill('45678');
-    // await page.getByRole('combobox', { name: 'Preferred Countries' }).click();
-    await page.getByRole('combobox').click();
+    // STEP 8: Fill verification details and submit
+    await signupPage.fillVerificationDetails({
+        registrationNumber: '45678',
+        country: 'Australia',
+        institutions: ['Universities', 'Colleges'],
+        certification: 'ISO certified',
+        documentPath: 'D:/File sharing.pdf',
+    });
 
-    await page.locator('div.cursor-pointer')
-        .filter({ has: page.getByText('Australia', { exact: true }) })
-        .click();
-    await page.getByRole('checkbox', { name: 'Universities' }).click();
-    await page.getByRole('checkbox', { name: 'Colleges' }).click();
-    await page.getByRole('textbox', { name: 'Certification Details (' }).click();
-    await page.getByRole('textbox', { name: 'Certification Details (' }).fill('ISO certified');
-    await page.locator('.flex.flex-col.items-center').first().click();
-    await page.getByRole('button', { name: 'Choose File' })
-        .first()
-        .setInputFiles('D:/File sharing.pdf');
-    await page.locator('button[type="submit"]').click();
-    await expect(page.locator('h2')).toContainText('My Profile');
-
+    await expect(signupPage.myProfileHeading).toBeVisible({ timeout: 10000 });
 });
